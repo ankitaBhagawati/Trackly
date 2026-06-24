@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm create *)",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(cd /Users/ankitabhagawati/Desktop && npm create vite@latest trackly -- --template react-ts 2>&1)",
+      "Bash(echo '{\"name\":\"trackly\",\"version\":\"0.1.0\",\"private\":true}' > /Users/ankitabhagawati/Desktop/Trackly/package.json && ls)",
+      "Bash(npm install *)",
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "Bash(curl -s http://localhost:3000)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(curl -s http://localhost:3000/src/main.tsx)",
+      "Bash(curl -s \"http://localhost:3000/src/App.tsx\")",
+      "Bash(curl -s \"http://localhost:3000/src/main.tsx\")",
+      "Bash(pkill -f \"vite.*3000\")",
+      "Bash(lsof -ti:3000)",
+      "Bash(xargs kill -9)",
+      "Bash(node_modules/.bin/vite --version)",
+      "Bash(node -e \"console.log\\(require\\('./node_modules/react/package.json'\\).version\\)\")",
+      "Bash(curl -s \"http://localhost:3000/src/lib/supabase.ts\")"
+    ]
+  }
+}
