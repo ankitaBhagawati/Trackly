@@ -18,7 +18,12 @@
       "Bash(xargs kill -9)",
       "Bash(node_modules/.bin/vite --version)",
       "Bash(node -e \"console.log\\(require\\('./node_modules/react/package.json'\\).version\\)\")",
-      "Bash(curl -s \"http://localhost:3000/src/lib/supabase.ts\")"
+      "Bash(curl -s \"http://localhost:3000/src/lib/supabase.ts\")",
+      "mcp__c9ff3ae0-8b75-44cf-bb8b-13b62e419baa__list_projects",
+      "mcp__c9ff3ae0-8b75-44cf-bb8b-13b62e419baa__apply_migration",
+      "mcp__c9ff3ae0-8b75-44cf-bb8b-13b62e419baa__list_tables",
+      "mcp__c9ff3ae0-8b75-44cf-bb8b-13b62e419baa__execute_sql",
+      "Bash(grep -n 'time-select\\\\|time-colon\\\\|time-ampm\\\\|time-select-group\\\\|^input,\\\\|^input\\\\b\\\\|input\\\\[type\\\\|^select\\\\|\\\\.field input\\\\|\\\\binput {' src/index.css)"
     ]
   }
 }

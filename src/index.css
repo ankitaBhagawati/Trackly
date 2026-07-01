@@ -219,6 +219,7 @@ html, body, #root {
 input[type="text"],
 input[type="number"],
 input[type="time"],
+input[type="date"],
 input[type="email"],
 input[type="password"],
 input[type="datetime-local"],
@@ -236,6 +237,10 @@ textarea {
   transition: border-color var(--transition), box-shadow var(--transition);
   -webkit-appearance: none;
 }
+input:hover:not(:focus), select:hover:not(:focus), textarea:hover:not(:focus) {
+  border-color: var(--border-light);
+  background: var(--surface-1);
+}
 input:focus, select:focus, textarea:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--primary-glow);
@@ -244,6 +249,16 @@ input:focus, select:focus, textarea:focus {
 input::placeholder, textarea::placeholder { color: var(--text-3); }
 textarea { resize: vertical; min-height: 76px; }
 select option { background: var(--surface-1); }
+
+/* Custom dropdown chevron (native arrow is stripped by appearance:none) */
+select:not(.time-select) {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23807A6E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 12px;
+  padding-right: 38px;
+  cursor: pointer;
+}
 
 /* ─── Advanced time / icon input ─────────────────────── */
 .input-time-wrap { position: relative; }
@@ -258,19 +273,66 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   filter: saturate(0);
 }
 
+/* Date field with leading calendar icon + themed picker button */
+.date-field { position: relative; }
+.date-field .date-field-icon {
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  font-size: 15px; pointer-events: none; opacity: 0.6;
+}
+.date-field input[type="date"] {
+  padding-left: 38px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer; opacity: 0.5;
+  filter: saturate(0);
+  transition: opacity var(--transition);
+}
+.date-field:hover input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="date"]:focus::-webkit-calendar-picker-indicator { opacity: 0.85; }
+
 /* ─── Time select (hour : minute AM/PM) ──────────────── */
-.time-select-group { display: flex; align-items: center; gap: 6px; }
+/* One unified pill; each segment is borderless and highlights on hover. */
+.time-select-group {
+  display: flex; align-items: center; gap: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+}
+.time-select-group:hover { border-color: var(--border-light); background: var(--surface-1); }
+.time-select-group:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+  background: var(--surface-1);
+}
 .time-select {
   flex: 1;
+  width: auto;
+  border: none;
+  background: transparent;
   text-align: center;
   text-align-last: center;
-  padding: 11px 8px;
+  padding: 8px 6px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  border-radius: 7px;
   cursor: pointer;
+  transition: background var(--transition), color var(--transition);
 }
-.time-select.time-ampm { flex: 0 0 70px; }
-.time-colon { font-weight: 700; color: var(--text-2); }
+.time-select:hover:not(:focus) { background: var(--surface-3); border: none; }
+.time-select:focus { box-shadow: none; border: none; background: var(--surface-3); }
+.time-select.time-ampm {
+  flex: 0 0 60px;
+  color: var(--primary);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.time-colon { font-weight: 700; color: var(--text-3); padding: 0 1px; }
 
 /* ─── Slider ─────────────────────────────────────────── */
 .slider-row { display: flex; align-items: center; gap: 14px; }
@@ -581,6 +643,18 @@ input[type="range"]:focus { box-shadow: none; border: none; }
   padding: 4px 11px; border-radius: var(--radius-full);
   margin-bottom: 10px; font-weight: 500;
 }
+
+/* ─── Target history (Settings) ──────────────────────── */
+.target-history { display: flex; flex-direction: column; gap: 2px; }
+.target-history-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.target-history-row:last-child { border-bottom: none; }
+.target-history-date { font-weight: 600; min-width: 96px; }
+.target-history-type { color: var(--secondary); font-size: 12px; }
+.target-history-times { color: var(--text-3); flex: 1; }
 
 /* ─── Mobile ─────────────────────────────────────────── */
 /* ─── Tablet/mobile: sidebar → top bar ───────────────── */

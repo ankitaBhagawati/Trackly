@@ -24,18 +24,28 @@ function gridLabels(data: Point[]) {
   return idx.map(i => ({ i, label: data[i].label }))
 }
 
-export function LineChart({ data, color = 'var(--primary)', min = 1, max = 10, unit = '' }: {
+export interface RefLine { value: number; label?: string; color?: string }
+
+export function LineChart({ data, color = 'var(--primary)', min = 1, max = 10, unit = '', refLine, yFormat, height = H }: {
   data: Point[]; color?: string; min?: number; max?: number; unit?: string
+  refLine?: RefLine          // optional dashed horizontal target line
+  yFormat?: (v: number) => string // format y-axis tick labels (default: rounded int)
+  height?: number            // viewBox height; smaller = shorter/wider chart at 100% width
 }) {
-  const pts = data.map((d, i) => ({ ...d, x: scaleX(i, data.length), y: d.value == null ? null : scaleY(d.value, min, max) }))
+  // Local y-scale so a custom height doesn't affect the shared BarChart.
+  const sy = (v: number) => {
+    const t = max === min ? 0.5 : (v - min) / (max - min)
+    return PAD_T + (1 - t) * (height - PAD_T - PAD_B)
+  }
+  const pts = data.map((d, i) => ({ ...d, x: scaleX(i, data.length), y: d.value == null ? null : sy(d.value) }))
   const valid = pts.filter(p => p.y != null) as { x: number; y: number; value: number }[]
   const path = valid.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
   const area = valid.length
-    ? `${path} L ${valid[valid.length - 1].x.toFixed(1)} ${H - PAD_B} L ${valid[0].x.toFixed(1)} ${H - PAD_B} Z`
+    ? `${path} L ${valid[valid.length - 1].x.toFixed(1)} ${height - PAD_B} L ${valid[0].x.toFixed(1)} ${height - PAD_B} Z`
     : ''
   const gid = `g-${Math.random().toString(36).slice(2, 8)}`
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block' }}>
+    <svg viewBox={`0 0 ${W} ${height}`} width="100%" style={{ display: 'block' }}>
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.18" />
@@ -43,8 +53,9 @@ export function LineChart({ data, color = 'var(--primary)', min = 1, max = 10, u
         </linearGradient>
       </defs>
       {[0, 0.5, 1].map(t => {
-        const y = PAD_T + t * (H - PAD_T - PAD_B)
-        const v = Math.round(max - t * (max - min))
+        const y = PAD_T + t * (height - PAD_T - PAD_B)
+        const raw = max - t * (max - min)
+        const v = yFormat ? yFormat(raw) : String(Math.round(raw))
         return (
           <g key={t}>
             <line x1={PAD_L} y1={y} x2={W - PAD_R} y2={y} stroke="var(--border)" strokeWidth="1" />
@@ -52,13 +63,23 @@ export function LineChart({ data, color = 'var(--primary)', min = 1, max = 10, u
           </g>
         )
       })}
+      {refLine && refLine.value >= min && refLine.value <= max && (() => {
+        const y = sy(refLine.value)
+        const rc = refLine.color ?? 'var(--accent)'
+        return (
+          <g>
+            <line x1={PAD_L} y1={y} x2={W - PAD_R} y2={y} stroke={rc} strokeWidth="1.5" strokeDasharray="4 3" />
+            {refLine.label && <text x={W - PAD_R} y={y - 4} textAnchor="end" fontSize="9" fill={rc}>{refLine.label}</text>}
+          </g>
+        )
+      })()}
       {area && <path d={area} fill={`url(#${gid})`} />}
       {path && <path d={path} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
       {valid.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="var(--surface-1)" stroke={color} strokeWidth="2" />)}
       {gridLabels(data).map(({ i, label }) => (
-        <text key={i} x={scaleX(i, data.length)} y={H - 7} textAnchor="middle" fontSize="9" fill="var(--text-3)">{label}</text>
+        <text key={i} x={scaleX(i, data.length)} y={height - 7} textAnchor="middle" fontSize="9" fill="var(--text-3)">{label}</text>
       ))}
-      {valid.length === 0 && <text x={W / 2} y={H / 2} textAnchor="middle" fontSize="11" fill="var(--text-3)">No data</text>}
+      {valid.length === 0 && <text x={W / 2} y={height / 2} textAnchor="middle" fontSize="11" fill="var(--text-3)">No data</text>}
       {unit && <text x={W - PAD_R} y={11} textAnchor="end" fontSize="9" fill="var(--text-3)">{unit}</text>}
     </svg>
   )

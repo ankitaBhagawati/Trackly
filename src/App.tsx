@@ -5,6 +5,7 @@ import Auth from './pages/Auth'
 import Dashboard from './pages/Dashboard'
 import DailyLog from './pages/DailyLog'
 import ViewData from './pages/ViewData'
+import Settings from './pages/Settings'
 import { LogoIcon } from './components/Logo'
 import { ToastProvider } from './components/Toast'
 
@@ -85,6 +86,7 @@ export default function App() {
             <NavLink to="/dashboard" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>📈 Dashboard</NavLink>
             <NavLink to="/log" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>📝 Log</NavLink>
             <NavLink to="/data" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>📊 Data</NavLink>
+            <NavLink to="/settings" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>⚙️ Settings</NavLink>
             <SignOutButton />
           </nav>
 
@@ -94,6 +96,7 @@ export default function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/log" element={<DailyLog />} />
               <Route path="/data" element={<ViewData />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </main>

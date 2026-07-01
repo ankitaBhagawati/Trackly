@@ -17,6 +17,9 @@ export interface MorningLog {
   med_2_taken: boolean
   plan_workout: boolean
   top_priority: string
+  // Signed minutes of wake_time vs the active wake_target (see lib/sleepTargets).
+  // Null until the day is saved, or when no target/wake time is available.
+  wake_variance_minutes?: number | null
   created_at?: string
   updated_at?: string
 }

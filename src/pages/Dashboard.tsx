@@ -1,10 +1,16 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { MorningLog, EveningLog } from '../types'
 import { LineChart, BarChart } from '../components/Charts'
 import type { Point } from '../components/Charts'
 import RangeToggle from '../components/RangeToggle'
 import { useLogs, dateList, shortLabel } from '../lib/range'
 import type { Range } from '../lib/range'
+import { supabase } from '../lib/supabase'
+import { toLocalDateString } from '../lib/dateUtils'
+import {
+  useSleepTargets, dayTypeForDate, activeTarget, computeStreak,
+  timeToHours, formatTime12, formatHourCompact, DAY_TYPE_LABEL,
+} from '../lib/sleepTargets'
 
 export default function Dashboard() {
   const [range, setRange] = useState<Range>('1w')
@@ -44,6 +50,8 @@ export default function Dashboard() {
         <div className="greeting-name">Dashboard 📈</div>
         <div className="greeting-sub">Your trends at a glance, Ankita.</div>
       </div>
+
+      <SleepResetCard />
 
       <RangeToggle value={range} onChange={setRange} />
 
@@ -87,6 +95,106 @@ function ChartCard({ title, children }: { title: string; children: React.ReactNo
     <div className="card">
       <div className="card-title">{title}</div>
       {children}
+    </div>
+  )
+}
+
+// Minimal shape we read for the sleep-reset card (streak + this week's chart).
+type WakeRow = { log_date: string; wake_time: string | null; wake_variance_minutes: number | null }
+
+/**
+ * Sleep-reset summary: today's day type, active wake / wind-down targets, the
+ * current on-target streak, and this week's wake times plotted against the
+ * (flat) wake-target line. Fetches its own last-60-days of wake data so it's
+ * independent of the dashboard's range toggle and always reflects "this week".
+ */
+function SleepResetCard() {
+  const { targets, loading: targetsLoading } = useSleepTargets()
+  const [rows, setRows] = useState<WakeRow[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { if (active) setLoading(false); return }
+      // 60 days is plenty of history for a streak that resets every few days.
+      const cutoff = new Date()
+      cutoff.setDate(cutoff.getDate() - 60)
+      const { data } = await supabase
+        .from('morning_logs')
+        .select('log_date, wake_time, wake_variance_minutes')
+        .eq('user_id', user.id)
+        .gte('log_date', toLocalDateString(cutoff))
+        .order('log_date', { ascending: true })
+      if (!active) return
+      setRows((data as WakeRow[]) ?? [])
+      setLoading(false)
+    })()
+    return () => { active = false }
+  }, [])
+
+  if (loading || targetsLoading) {
+    return <div className="card"><div className="empty" style={{ padding: '20px 0' }}><div className="spinner" style={{ width: 22, height: 22, borderWidth: 3 }} /></div></div>
+  }
+
+  const today = toLocalDateString(new Date())
+  const todayType = dayTypeForDate(today)
+  const todayTarget = activeTarget(targets, today, todayType)
+
+  if (targets.length === 0) {
+    return (
+      <div className="card">
+        <div className="card-title"><span className="card-title-icon">🌙</span> Sleep reset</div>
+        <div className="empty" style={{ padding: '16px 0' }}>
+          No targets set yet — run the seed block in <code>migration_sleep_targets.sql</code> to start tracking your reset.
+        </div>
+      </div>
+    )
+  }
+
+  // Streak: consecutive on-target days ending today (or yesterday if unlogged).
+  const varianceByDate = new Map(rows.map(r => [r.log_date, r.wake_variance_minutes]))
+  const streak = computeStreak(varianceByDate, today)
+
+  // This week's wake times as decimal hours, plotted against the flat target.
+  const week = dateList('1w')
+  const wakeByDate = new Map(rows.map(r => [r.log_date, r.wake_time]))
+  const wakePts: Point[] = week.map(d => {
+    const wt = wakeByDate.get(d)
+    return { label: shortLabel(d, '1w'), value: wt ? timeToHours(wt) : null }
+  })
+
+  // Y window: fit the week's wake times and the target line with a little padding.
+  const refVal = todayTarget ? timeToHours(todayTarget.wake_target) : null
+  const pool = wakePts.map(p => p.value).filter((v): v is number => v != null)
+  if (refVal != null) pool.push(refVal)
+  let lo = 10, hi = 16
+  if (pool.length) { lo = Math.floor(Math.min(...pool) - 1); hi = Math.ceil(Math.max(...pool) + 1) }
+  if (hi - lo < 3) hi = lo + 3
+
+  return (
+    <div className="card">
+      <div className="card-title"><span className="card-title-icon">🌙</span> Sleep reset</div>
+      <div className="stat-grid">
+        <Stat label="Today" value={DAY_TYPE_LABEL[todayType]} suffix="" accent="var(--secondary)" />
+        <Stat label="Wake target" value={todayTarget ? formatTime12(todayTarget.wake_target) : '—'} suffix="" accent="var(--primary)" />
+        <Stat label="Wind-down" value={todayTarget ? formatTime12(todayTarget.wind_down_target) : '—'} suffix="" accent="var(--accent)" />
+        <Stat label="Streak" value={String(streak)} suffix="d" accent="var(--clay)" />
+      </div>
+      <div style={{ marginTop: 16 }}>
+        <div className="card-title" style={{ fontSize: 13 }}>📈 Wake time vs target · this week</div>
+        <div style={{ maxWidth: 440, margin: '0 auto' }}>
+          <LineChart
+            data={wakePts}
+            color="var(--primary)"
+            min={lo}
+            max={hi}
+            yFormat={formatHourCompact}
+            refLine={refVal != null ? { value: refVal, label: 'target', color: 'var(--accent)' } : undefined}
+          />
+        </div>
+      </div>
     </div>
   )
 }

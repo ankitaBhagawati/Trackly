@@ -7,6 +7,10 @@ import YesNo from '../components/YesNo'
 import TimeInput from '../components/TimeInput'
 import { toLocalDateString } from '../lib/dateUtils'
 import { useToast } from '../components/Toast'
+import {
+  useSleepTargets, dayTypeForDate, activeTarget, wakeVarianceMinutes,
+  formatTime12, formatVariance,
+} from '../lib/sleepTargets'
 
 const SYMPTOMS = ['cramps', 'headache', 'PMS', 'fatigue', 'mood swing', 'bloating', 'back pain']
 const FLOW_OPTIONS = ['spotting', 'light', 'medium', 'heavy']
@@ -58,6 +62,11 @@ export default function DailyLog() {
   const [morningId, setMorningId] = useState<string | null>(null)
   const [eveningId, setEveningId] = useState<string | null>(null)
   const { fire } = useToast()
+  const { targets } = useSleepTargets()
+
+  // The wake target that applies to the day being logged (null if none set yet).
+  const wakeTgt = activeTarget(targets, date, dayTypeForDate(date))
+  const liveVariance = wakeTgt && m.wake_time ? wakeVarianceMinutes(m.wake_time, wakeTgt.wake_target) : null
 
   useEffect(() => { loadExisting(date) }, [date])
 
@@ -110,8 +119,15 @@ export default function DailyLog() {
       ? { ...m, cycle_day: null, cycle_flow: null, cycle_pain: null, cycle_symptoms: [] }
       : m
 
+    // Compare the submitted wake time to the active wake_target for this day's
+    // type and store the signed variance (null if no target or no wake time).
+    const dayTarget = activeTarget(targets, mClean.log_date, dayTypeForDate(mClean.log_date))
+    const wakeVariance = dayTarget && mClean.wake_time
+      ? wakeVarianceMinutes(mClean.wake_time, dayTarget.wake_target)
+      : null
+
     const now = new Date().toISOString()
-    const mPayload = { ...mClean, user_id: user.id, updated_at: now }
+    const mPayload = { ...mClean, user_id: user.id, updated_at: now, wake_variance_minutes: wakeVariance }
     const ePayload = { ...e, user_id: user.id, updated_at: now }
 
     const ops = []
@@ -161,6 +177,11 @@ export default function DailyLog() {
           {m.bedtime && m.wake_time && (
             <div className="duration-badge" style={{ marginTop: 12 }}>⏱ {calcDuration(m.bedtime, m.wake_time)} sleep</div>
           )}
+          {wakeTgt && m.wake_time && (
+            <div className="duration-badge" style={{ marginTop: 8 }}>
+              🎯 Target {formatTime12(wakeTgt.wake_target)} · {formatVariance(liveVariance!)}
+            </div>
+          )}
           <Slider label="Sleep quality" value={m.sleep_quality} onChange={v => setMf('sleep_quality', v)} lowLabel="Terrible" highLabel="Amazing" />
         </div>
 
@@ -178,7 +199,7 @@ export default function DailyLog() {
             <div className="gate-section">
               <div className="field">
                 <label className="label">Cycle day</label>
-                <input type="number" min={1} max={35} placeholder="e.g. 3" value={m.cycle_day ?? ''} onChange={e2 => setMf('cycle_day', e2.target.value ? Number(e2.target.value) : null)} />
+                <input type="number" onFocus={ev => ev.target.select()} min={1} max={35} placeholder="e.g. 3" value={m.cycle_day ?? ''} onChange={e2 => setMf('cycle_day', e2.target.value ? Number(e2.target.value) : null)} />
               </div>
               <div className="field">
                 <label className="label">Flow</label>
@@ -240,9 +261,9 @@ export default function DailyLog() {
               </div>
               <div className="two-col" style={{ marginBottom: 0 }}>
                 <div className="field" style={{ marginBottom: 0 }}><label className="label">Duration (min)</label>
-                  <input type="number" min={1} max={300} value={e.workout_duration ?? ''} onChange={e2 => setEf('workout_duration', Number(e2.target.value))} /></div>
+                  <input type="number" onFocus={ev => ev.target.select()} min={1} max={300} value={e.workout_duration ?? ''} onChange={e2 => setEf('workout_duration', e2.target.value === '' ? null : Number(e2.target.value))} /></div>
                 <div className="field" style={{ marginBottom: 0 }}><label className="label">Intensity (1–10)</label>
-                  <input type="number" min={1} max={10} value={e.workout_intensity ?? ''} onChange={e2 => setEf('workout_intensity', Number(e2.target.value))} /></div>
+                  <input type="number" onFocus={ev => ev.target.select()} min={1} max={10} value={e.workout_intensity ?? ''} onChange={e2 => setEf('workout_intensity', e2.target.value === '' ? null : Number(e2.target.value))} /></div>
               </div>
             </div>
           )}
@@ -255,7 +276,7 @@ export default function DailyLog() {
               <div className="two-col" style={{ marginBottom: 0 }}>
                 <TimeInput label="Nap time" value={e.nap_time ?? ''} onChange={v => setEf('nap_time', v)} />
                 <div className="field" style={{ marginBottom: 0 }}><label className="label">Duration (min)</label>
-                  <input type="number" min={5} max={180} value={e.nap_duration ?? ''} onChange={e2 => setEf('nap_duration', Number(e2.target.value))} /></div>
+                  <input type="number" onFocus={ev => ev.target.select()} min={5} max={180} value={e.nap_duration ?? ''} onChange={e2 => setEf('nap_duration', e2.target.value === '' ? null : Number(e2.target.value))} /></div>
               </div>
             </div>
           )}
@@ -273,7 +294,7 @@ export default function DailyLog() {
           <div className="card-title"><span className="card-title-icon">⚡</span> Productivity</div>
           <div className="field">
             <label className="label">Work hours</label>
-            <input type="number" min={0} max={24} step={0.5} value={e.work_hours} onChange={e2 => setEf('work_hours', Number(e2.target.value))} />
+            <input type="number" onFocus={ev => ev.target.select()} min={0} max={24} step={0.5} value={e.work_hours || ''} onChange={e2 => setEf('work_hours', e2.target.value === '' ? 0 : Number(e2.target.value))} />
           </div>
           <Slider label="Overall productivity" value={e.productivity_scale} onChange={v => setEf('productivity_scale', v)} lowLabel="Unproductive" highLabel="Peak" />
           <div style={{ marginBottom: 0 }}>
@@ -285,13 +306,13 @@ export default function DailyLog() {
           <div className="card-title"><span className="card-title-icon">📱</span> Lifestyle</div>
           <div className="field">
             <label className="label">Screen time (hours)</label>
-            <input type="number" min={0} max={24} step={0.5} value={e.screen_time_hours} onChange={e2 => setEf('screen_time_hours', Number(e2.target.value))} />
+            <input type="number" onFocus={ev => ev.target.select()} min={0} max={24} step={0.5} value={e.screen_time_hours || ''} onChange={e2 => setEf('screen_time_hours', e2.target.value === '' ? 0 : Number(e2.target.value))} />
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
             <label className="label">Caffeine intake {e.caffeine_log.length === 0 && <span style={{ color: 'var(--text-3)', fontWeight: 400 }}>· none</span>}</label>
             {e.caffeine_log.map((entry, i) => (
               <div key={i} className="caffeine-row">
-                <input type="number" min={1} max={10} placeholder="cups" value={entry.cups} onChange={e2 => updateCaffeine(i, { cups: Number(e2.target.value) })} style={{ maxWidth: 80 }} />
+                <input type="number" onFocus={ev => ev.target.select()} min={1} max={10} placeholder="cups" value={entry.cups || ''} onChange={e2 => updateCaffeine(i, { cups: e2.target.value === '' ? 0 : Number(e2.target.value) })} style={{ maxWidth: 80 }} />
                 <div style={{ flex: 1 }}>
                   <TimeInput value={entry.time} onChange={v => updateCaffeine(i, { time: v })} />
                 </div>
