@@ -184,16 +184,15 @@ function SleepResetCard() {
       </div>
       <div style={{ marginTop: 16 }}>
         <div className="card-title" style={{ fontSize: 13 }}>📈 Wake time vs target · this week</div>
-        <div style={{ maxWidth: 440, margin: '0 auto' }}>
-          <LineChart
-            data={wakePts}
-            color="var(--primary)"
-            min={lo}
-            max={hi}
-            yFormat={formatHourCompact}
-            refLine={refVal != null ? { value: refVal, label: 'target', color: 'var(--accent)' } : undefined}
-          />
-        </div>
+        <LineChart
+          data={wakePts}
+          color="var(--primary)"
+          min={lo}
+          max={hi}
+          height={96}
+          yFormat={formatHourCompact}
+          refLine={refVal != null ? { value: refVal, label: 'target', color: 'var(--accent)' } : undefined}
+        />
       </div>
     </div>
   )
